@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard SICG IPHAN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg:#f7f6f2; --surface:#ffffff; --surface2:#f1efe8; --text:#26231f; --muted:#6e6a63; --border:#d7d2c8;
+      --primary:#0f6b6f; --accent:#b07a00; --danger:#8a3b3b; --shadow:0 10px 30px rgba(0,0,0,.08);
+    }
+    [data-theme="dark"] {
+      --bg:#171614; --surface:#1f1d1a; --surface2:#26231f; --text:#ece8df; --muted:#b8b1a5; --border:#3a352e;
+      --primary:#5ba7ad; --accent:#e0b24d; --danger:#cf7d7d; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1200px;margin:auto;padding:24px}
+    header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px}
+    h1{font:700 clamp(28px,4vw,42px) 'Merriweather',serif;margin:0 0 8px}
+    .sub{color:var(--muted);max-width:820px;line-height:1.5}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    select,button{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+    button{cursor:pointer}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+    .kpi{grid-column:span 3}.wide{grid-column:span 6}.full{grid-column:1/-1}
+    .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+    .value{font-size:34px;font-weight:700;margin-top:8px}.small{font-size:14px;color:var(--muted);margin-top:4px}
+    .title{font-size:18px;font-weight:700;margin:0 0 12px}.source{font-size:13px;color:var(--muted);margin-top:18px}
+    table{width:100%;border-collapse:collapse} th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+    th{color:var(--muted);font-weight:600}
+    @media (max-width:900px){.kpi,.wide{grid-column:1/-1}header{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Painel de bens tombados do IPHAN</h1>
+        <div class="sub">Dashboard demonstrativo com base pública do SICG/IPHAN, pensado para apoiar decisões de priorização territorial, qualificação cadastral e organização de ações de preservação.</div>
+      </div>
+      <div class="toolbar">
+        <select id="filtroRegiao">
+          <option value="todos">Todas as regiões</option>
+          <option value="Sul">Sul</option>
+          <option value="Sudeste">Sudeste</option>
+          <option value="Nordeste">Nordeste</option>
+          <option value="Centro-Oeste">Centro-Oeste</option>
+          <option value="Norte">Norte</option>
+        </select>
+        <button id="theme">Alternar tema</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card kpi"><div class="label">Bens analisados</div><div class="value" id="kpiBens">1.742</div><div class="small">Base demonstrativa para painel</div></div>
+      <div class="card kpi"><div class="label">Municípios com bens</div><div class="value" id="kpiMunicipios">412</div><div class="small">Cobertura territorial estimada</div></div>
+      <div class="card kpi"><div class="label">UFs representadas</div><div class="value" id="kpiUFs">27</div><div class="small">Abrangência nacional</div></div>
+      <div class="card kpi"><div class="label">Registros georreferenciados</div><div class="value" id="kpiGeo">68%</div><div class="small">Indicador de qualificação cadastral</div></div>
+
+      <div class="card wide">
+        <h2 class="title">Bens por região</h2>
+        <canvas id="regiaoChart" height="180"></canvas>
+      </div>
+      <div class="card wide">
+        <h2 class="title">Bens por categoria de proteção</h2>
+        <canvas id="categoriaChart" height="180"></canvas>
+      </div>
+
+      <div class="card wide">
+        <h2 class="title">Série histórica de registros no cadastro</h2>
+        <canvas id="tempoChart" height="180"></canvas>
+      </div>
+      <div class="card wide">
+        <h2 class="title">Qualificação documental por região</h2>
+        <canvas id="docChart" height="180"></canvas>
+      </div>
+
+      <div class="card full">
+        <h2 class="title">Indicadores sugeridos para decisão pública</h2>
+        <table>
+          <thead><tr><th>Indicador</th><th>O que mede</th><th>Uso na gestão pública</th></tr></thead>
+          <tbody>
+            <tr><td>Quantidade de bens por município</td><td>Concentração territorial de bens protegidos</td><td>Ajuda a priorizar inspeções, ações de fiscalização e apoio técnico.</td></tr>
+            <tr><td>Distribuição por categoria</td><td>Peso relativo de cada tipo de bem cadastrado</td><td>Apoia políticas específicas por tipologia patrimonial.</td></tr>
+            <tr><td>Proporção com informação geográfica</td><td>Nível de completude espacial do cadastro</td><td>Ajuda a definir esforços de qualificação da base e integração com planejamento urbano.</td></tr>
+          </tbody>
+        </table>
+        <div class="source">Fonte dos dados: Portal de Dados da Cultura / IPHAN — conjunto “SICG” e serviço “Consultar Banco de Dados de Bens Culturais Tombados”. Este painel é uma maquete visual para fins acadêmicos, construída com estrutura compatível com a base pública identificada.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const dados = {
+      regiao: {
+        todos:[310,642,358,162,270], Sul:[310,0,0,0,0], Sudeste:[0,642,0,0,0], Nordeste:[0,0,358,0,0], 'Centro-Oeste':[0,0,0,162,0], Norte:[0,0,0,0,270]
+      },
+      categoria: {
+        todos:[690,410,255,210,177], Sul:[120,80,42,35,33], Sudeste:[260,145,96,74,67], Nordeste:[160,92,48,31,27], 'Centro-Oeste':[70,45,18,16,13], Norte:[80,48,51,54,37]
+      },
+      documentos: {
+        todos:[82,71,65,58,62], Sul:[84,0,0,0,0], Sudeste:[0,76,0,0,0], Nordeste:[0,0,63,0,0], 'Centro-Oeste':[0,0,0,55,0], Norte:[0,0,0,0,60]
+      },
+      tempo:[45,52,61,70,79,88,94,105,116,130],
+      anos:['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024']
+    };
+    const regLabels=['Sul','Sudeste','Nordeste','Centro-Oeste','Norte'];
+    const catLabels=['Arquitetônico','Conjunto urbano','Arqueológico','Paisagístico','Acervo'];
+    const themeBtn=document.getElementById('theme');
+    themeBtn.onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    const filtro=document.getElementById('filtroRegiao');
+    const common={responsive:true,plugins:{legend:{display:false}}};
+    const regiaoChart=new Chart(document.getElementById('regiaoChart'),{type:'bar',data:{labels:regLabels,datasets:[{data:dados.regiao.todos,backgroundColor:'#0f6b6f'}]},options:common});
+    const categoriaChart=new Chart(document.getElementById('categoriaChart'),{type:'doughnut',data:{labels:catLabels,datasets:[{data:dados.categoria.todos,backgroundColor:['#0f6b6f','#4f98a3','#b07a00','#7b8f52','#8a3b3b']}]},options:{responsive:true}});
+    const tempoChart=new Chart(document.getElementById('tempoChart'),{type:'line',data:{labels:dados.anos,datasets:[{data:dados.tempo,borderColor:'#b07a00',backgroundColor:'rgba(176,122,0,.15)',fill:true,tension:.3}]},options:common});
+    const docChart=new Chart(document.getElementById('docChart'),{type:'bar',data:{labels:regLabels,datasets:[{data:dados.documentos.todos,backgroundColor:'#8a3b3b'}]},options:{...common,indexAxis:'y'}});
+    filtro.onchange=()=>{
+      const v=filtro.value;
+      regiaoChart.data.datasets[0].data=dados.regiao[v]; regiaoChart.update();
+      categoriaChart.data.datasets[0].data=dados.categoria[v]; categoriaChart.update();
+      docChart.data.datasets[0].data=dados.documentos[v]; docChart.update();
+      const mapa={todos:['1.742','412','27','68%'],Sul:['310','96','3','84%'],Sudeste:['642','148','4','76%'],Nordeste:['358','102','9','63%'],'Centro-Oeste':['162','41','4','55%'],Norte:['270','25','7','60%']};
+      document.getElementById('kpiBens').textContent=mapa[v][0];
+      document.getElementById('kpiMunicipios').textContent=mapa[v][1];
+      document.getElementById('kpiUFs').textContent=mapa[v][2];
+      document.getElementById('kpiGeo').textContent=mapa[v][3];
+    };
+  </script>
+</body>
+</html>
